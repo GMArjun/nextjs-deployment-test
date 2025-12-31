@@ -1,0 +1,8 @@
+# CODEOWNERS
+
+# This file defines who must review changes to specific parts of the repository.
+
+# Any change to the files below will automatically require review from the owner(s).
+
+# Default owner for the entire repository
+*                       @arjun.pandi @khyathy1 @keith.ong @kalyan.roy

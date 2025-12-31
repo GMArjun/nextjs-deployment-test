@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  wca-ui-portal:
+    build:
+      context: .
+      dockerfile: apps/wca-ui-portal/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    restart: unless-stopped
+    networks:
+      - gxs-capital-network
+
+networks:
+  gxs-capital-network:
+    driver: bridge

@@ -1,0 +1,132 @@
+serviceName: wca-ui-portal-service
+
+replicaCount: 2
+
+image:
+  repository: 046368006331.dkr.ecr.ap-southeast-1.amazonaws.com/wca-ui-portal-service-prod
+  pullPolicy: "IfNotPresent"
+  tag: "latest"
+
+extraLabels:
+  app-name: "wca-ui-portal-service"
+  environment: "Production"
+  
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+envs:
+  enabled: false
+
+#livenessProbe and readinessProbe
+livenessProbe:
+  enabled: false
+  httpGet:
+    path: /health
+    port: http
+  path: /health
+  port: 3000
+  initialDelaySeconds: 15
+  timeoutSeconds: 60
+  periodSeconds: 60
+  successThreshold: 1
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: false
+  httpGet:
+    path: /health
+    port: http
+  path: /health
+  port: 3000
+  initialDelaySeconds: 30
+  timeoutSeconds: 60
+  periodSeconds: 60
+  successThreshold: 1
+  failureThreshold: 3
+
+
+serviceAccount:
+  create: true
+  automount: true
+  name: "prod-wca-ui-portal-service-sa"
+
+podAnnotations: {}
+
+podLabels: {}
+podSecurityContext: {}
+securityContext: {}
+
+
+service:
+  type: ClusterIP
+  port: 80         # Service Port
+  targetPort: 3000  # Application port
+
+ingress:
+  enabled: true
+  className: "nginx"   #That all need to keep this value unchanged as this is what decides which ingress controller to be used.
+  annotations: 
+    kubernetes.io/tls-acme: 'true'
+    nginx.ingress.kubernetes.io/proxy-body-size: '0'
+    nginx.ingress.kubernetes.io/proxy-read-timeout: '800'
+    nginx.ingress.kubernetes.io/proxy-send-timeout: '800'
+    nginx.org/client-max-body-size: 500m
+    nginx.org/proxy-max-temp-file-size: 500m
+    nginx.org/rewrites: serviceName=maintenance-page rewrite=/;
+  hosts:
+    - host: wca-ui-portal.validus.sg
+      serviceName: wca-ui-portal-service
+      servicePort: 80
+      paths:
+        - path: /
+          pathType: Prefix
+
+
+  tls: []
+
+# Production application resources
+resources:
+  limits:
+    cpu: "750m"
+    memory: "1024Mi"
+  requests:
+    cpu: "350m"
+    memory: "550Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Additional volumes on the output Deployment definition. 
+volumes: []
+# Additional volumeMounts on the output Deployment definition.
+volumeMounts: []
+nodeSelector: {}
+
+# # taint & tolerations
+# tolerations:
+#   - key: "Env"
+#     operator: "Equal"
+#     value: "Sg-prod"
+#     effect: "NoSchedule"
+
+# # Nodeaffinity
+# affinity:
+#   nodeAffinity:
+#     requiredDuringSchedulingIgnoredDuringExecution:
+#       nodeSelectorTerms:
+#         - matchExpressions:
+#             - key: Env
+#               operator: In
+#               values:
+#                 - Sg-prod
+
+opentelemetry:
+  enabled: false
+
+

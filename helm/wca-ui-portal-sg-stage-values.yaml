@@ -1,0 +1,148 @@
+serviceName: wca-ui-portal-service
+
+replicaCount: 1
+
+image:
+  repository: 046368006331.dkr.ecr.ap-southeast-1.amazonaws.com/wca-ui-portal-service
+  pullPolicy: "IfNotPresent"
+  tag: "latest"
+
+extraLabels:
+  app-name: "wca-ui-portal-service"
+  environment: "Non-Prod"
+  tier: "fdt"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+envs:
+  enabled: false
+
+#livenessProbe and readinessProbe
+livenessProbe:
+  enabled: false
+  path: /health
+  port: 3000
+  initialDelaySeconds: 15
+  periodSeconds: 30
+
+readinessProbe:
+  enabled: false
+  path: /health
+  port: 3000
+  initialDelaySeconds: 10
+  periodSeconds: 5
+
+
+serviceAccount:
+  create: true
+  automount: true
+  name: "stage-wca-ui-portal-service-sa"
+
+podAnnotations: {}
+
+podLabels: {}
+podSecurityContext: {}
+securityContext: {}
+
+
+service:
+  type: ClusterIP
+  port: 80         # Service Port
+  targetPort: 3000  # Application port
+
+ingress:
+  enabled: true
+  className: "nginx"   #That all need to keep this value unchanged as this is what decides which ingress controller to be used.
+  annotations: 
+    kubernetes.io/tls-acme: 'true'
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      rewrite /legaldocuments https://static.validus.sg$uri permanent;
+    nginx.ingress.kubernetes.io/proxy-body-size: '0'
+    nginx.ingress.kubernetes.io/proxy-read-timeout: '800'
+    nginx.ingress.kubernetes.io/proxy-send-timeout: '800'
+    nginx.org/client-max-body-size: 500m
+    nginx.org/proxy-max-temp-file-size: 500m
+    nginx.org/rewrites: serviceName=maintenance-page rewrite=/;
+  hosts:
+    - host: stage-wca-ui-portal.validus.sg
+      serviceName: wca-ui-portal-service
+      servicePort: 80
+      paths:
+        - path: /
+          pathType: Prefix
+
+
+  tls: []
+
+# #Sample application resources
+# resources: 
+# limits:
+#   memory: 200Mi
+#   cpu: 300m
+# requests:
+#   memory: 100Mi
+#   cpu: 100m
+
+# #Node application resources
+resources:
+  limits:
+    cpu: "750m"
+    memory: "1536Mi"
+  requests:
+    cpu: "512m"
+    memory: "768Mi"
+
+# #Java appliacation resources
+# resources:
+#   requests:
+#     memory: "512Mi"  # Request 512MB of memory
+#     cpu: "500m"      # Request 500 milliCPU (0.5 CPU)
+#   limits:
+#     memory: "1Gi"    # Limit to 1GB of memory
+#     cpu: "1"         # Limit to 1 CPU core
+
+# #Python appliacation resources 
+# resources:
+#   requests:
+#     memory: "256Mi"  # Request 256MB of memory
+#     cpu: "250m"      # Request 250 milliCPU (0.25 CPU cores)
+#   limits:
+#     memory: "512Mi"  # Limit to 512MB of memory
+#     cpu: "500m"      # Limit to 500 milliCPU (0.5 CPU cores)
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Additional volumes on the output Deployment definition. 
+volumes: []
+# Additional volumeMounts on the output Deployment definition.
+volumeMounts: []
+nodeSelector: {}
+
+# # taint & tolerations
+tolerations:
+  - key: "Env"
+    operator: "Equal"
+    value: "Sg-stage"
+    effect: "NoSchedule"
+
+# Nodeaffinity
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: Env
+              operator: In
+              values:
+                - Sg-stage
+
+opentelemetry:
+  enabled: false
+
